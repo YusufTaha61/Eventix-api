@@ -87,7 +87,12 @@ python scripts/generate_traffic.py --seconds 90 --error-burst
 docker compose up -d app                                 # back to normal (10 % failures)
 ```
 
-The script only uses the Python standard library.
+The script only uses the Python standard library. Without Python on the host, run it in a container:
+
+```bash
+docker compose run --rm traffic --seconds 120
+docker compose run --rm traffic --seconds 90 --error-burst
+```
 
 ### Try it by hand
 

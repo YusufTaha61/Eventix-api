@@ -65,6 +65,17 @@ services:
       - prometheus
       - loki
 
+  # Traffic generator, only started on demand (no Python needed on the host):
+  #   docker compose run --rm traffic --seconds 120
+  traffic:
+    image: python:3.13-slim
+    profiles: ["tools"]              # not started by "docker compose up"
+    volumes:
+      - ./scripts:/scripts:ro
+    entrypoint: ["python", "/scripts/generate_traffic.py", "--url", "http://app:8000"]
+    depends_on:
+      - app
+
 volumes:
   app-logs:
   prometheus-data:
