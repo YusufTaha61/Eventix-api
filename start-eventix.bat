@@ -3,16 +3,37 @@ REM Starts Eventix API and all tools on Windows, then opens the web page.
 title Eventix - Yusuf Taha Cebi 20222022788
 cd /d "%~dp0"
 
-REM 1) Make sure Docker Desktop is running
-docker info >nul 2>&1
+REM 1) Make sure Docker is installed and running
+where docker >nul 2>&1
 if errorlevel 1 (
-  echo Starting Docker Desktop...
-  start "" "C:\Program Files\Docker\Docker\Docker Desktop.exe"
-  :waitdocker
-  timeout /t 5 /nobreak >nul
-  docker info >nul 2>&1
-  if errorlevel 1 goto waitdocker
+  echo Docker is not installed. Install Docker Desktop first:
+  echo   https://www.docker.com/products/docker-desktop/
+  echo   or run:  winget install -e --id Docker.DockerDesktop
+  pause
+  exit /b 1
 )
+docker info >nul 2>&1
+if not errorlevel 1 goto dockerready
+set "DD=%ProgramFiles%\Docker\Docker\Docker Desktop.exe"
+if not exist "%DD%" set "DD=%LOCALAPPDATA%\Programs\Docker\Docker\Docker Desktop.exe"
+if not exist "%DD%" (
+  echo Docker Desktop is not running. Please start it from the Start menu, then run this file again.
+  pause
+  exit /b 1
+)
+echo Starting Docker Desktop...
+start "" "%DD%"
+set /a tries=0
+:waitdocker
+timeout /t 5 /nobreak >nul
+set /a tries+=1
+docker info >nul 2>&1
+if not errorlevel 1 goto dockerready
+if %tries% lss 36 goto waitdocker
+echo Docker did not start within 3 minutes. Open Docker Desktop and check for errors.
+pause
+exit /b 1
+:dockerready
 
 REM 2) Get the latest code (skipped if git is missing)
 git pull --quiet 2>nul
