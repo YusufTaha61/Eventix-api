@@ -70,7 +70,7 @@ runs `docker compose up -d --build`, waits for `/health` and opens the app and t
 | Alloy UI | http://localhost:12345 | – |
 
 The Grafana dashboard **"Eventix API - Yusuf Taha Çebi 20222022788"** is loaded automatically
-(Dashboards → ESOF401).
+(Dashboards → Eventix).
 
 ### Generate traffic
 
