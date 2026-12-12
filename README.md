@@ -32,6 +32,7 @@ booking. It is packaged, deployed and observed with widely used free tools. Buil
 
 | Method | Path | Description |
 |---|---|---|
+| GET | `/` | Simple web page: browse events, click a seat to book and pay |
 | GET | `/events` | List events with the number of free seats |
 | GET | `/events/{event_id}` | One event and its free seats (unknown id → 404, error log) |
 | POST | `/events/{event_id}/book` | Body `{"seat": "A1", "customer": "Ali"}` → booking (seat taken → 409, warning log) |
@@ -56,9 +57,13 @@ docker compose up -d --build
 docker compose ps               # all 5 containers should be "Up"
 ```
 
+On Windows you can also double-click **`start-eventix.bat`**: it starts Docker Desktop if needed,
+runs `docker compose up -d --build`, waits for `/health` and opens the app and the dashboard.
+
 | Service | URL | Login |
 |---|---|---|
-| App | http://localhost:8000/health | – |
+| App (web page) | http://localhost:8000 | – |
+| API docs | http://localhost:8000/docs | – |
 | Prometheus | http://localhost:9090 (Status → Targets, Alerts) | – |
 | Grafana | http://localhost:3000 | admin / value from `.env` (default `admin`) |
 | Loki (API only) | http://localhost:3100/ready | – |

@@ -67,3 +67,9 @@ def test_metrics_exposed():
     assert "http_requests_total" in r.text
     assert "tickets_booked_total" in r.text
     assert "seats_available" in r.text
+
+
+def test_home_page():
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "Eventix" in r.text

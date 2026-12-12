@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eventix</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f5f7; color: #222; }
+  header { background: #2b2d42; color: #fff; padding: 16px 24px; }
+  header small { opacity: .7; }
+  main { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+  .event { background: #fff; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px #0002; }
+  .seats { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  .seat { width: 38px; padding: 4px 0; font-size: 12px; border: 1px solid #8d99ae; border-radius: 4px; background: #fff; cursor: pointer; }
+  .seat.taken { background: #ef233c; color: #fff; border-color: #ef233c; cursor: not-allowed; }
+  .seat:hover:not(.taken) { background: #edf2f4; }
+  #msg { position: fixed; bottom: 16px; right: 16px; background: #2b2d42; color: #fff; padding: 10px 16px; border-radius: 6px; display: none; }
+  a { color: #8d99ae; }
+</style>
+</head>
+<body>
+<header>
+  <h2 style="margin:0">Eventix - event tickets</h2>
+  <small>Yusuf Taha Çebi · 20222022788 · <a href="/docs">API docs</a> · <a href="http://localhost:3000/d/eventix">Grafana</a></small>
+</header>
+<main>
+  <p>Your name: <input id="customer" value="Guest"></p>
+  <div id="events"></div>
+</main>
+<div id="msg"></div>
+<script>
+  const msg = (text) => { const m = document.getElementById("msg"); m.textContent = text; m.style.display = "block"; setTimeout(() => m.style.display = "none", 4000); };
+
+  async function load() {
+    const events = await (await fetch("/events")).json();
+    const box = document.getElementById("events");
+    box.innerHTML = "";
+    for (const e of events) {
+      const detail = await (await fetch(`/events/${e.id}`)).json();
+      const free = new Set(detail.free_seats);
+      const div = document.createElement("div");
+      div.className = "event";
+      div.innerHTML = `<b>${e.name}</b> · ${e.venue} · ${e.date} · ${e.price} TL · <i>${e.free_seats} free seats</i><div class="seats"></div>`;
+      const seats = div.querySelector(".seats");
+      for (const s of detail.all_seats) {
+        const b = document.createElement("button");
+        b.textContent = s;
+        b.className = "seat" + (free.has(s) ? "" : " taken");
+        b.onclick = () => book(e.id, s);
+        seats.appendChild(b);
+      }
+      box.appendChild(div);
+    }
+  }
+
+  async function book(eventId, seat) {
+    const customer = document.getElementById("customer").value;
+    const r = await fetch(`/events/${eventId}/book`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seat, customer }) });
+    const data = await r.json();
+    if (!r.ok) { msg(`Booking failed: ${data.detail}`); return load(); }
+    msg(`Seat ${seat} reserved, paying...`);
+    const p = await fetch(`/bookings/${data.id}/pay`, { method: "POST" });
+    const pd = await p.json();
+    msg(p.ok ? `Paid! Booking ${data.id}, seat ${seat}` : `Payment failed: ${pd.detail}`);
+    load();
+  }
+
+  load();
+</script>
+</body>
+</html>

@@ -6,6 +6,7 @@ Endpoints
   POST /events/{event_id}/book    book a seat (reserved until paid)
   POST /bookings/{booking_id}/pay pay for a booking (simulated, slow)
   GET  /bookings/{booking_id}     show a booking
+  GET  /                          simple web page to browse events and book seats
   GET  /health                    health check (used by Docker and CI)
   GET  /metrics                   Prometheus metrics
 """
@@ -16,7 +17,10 @@ import uuid
 from datetime import datetime, timezone
 from threading import Lock
 
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel, Field
 
@@ -126,6 +130,11 @@ async def observe_requests(request: Request, call_next):
 
 
 # -------------------------------------------------------------- endpoints ---
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
+
+
 @app.get("/health")
 def health():
     return {
@@ -156,7 +165,7 @@ def list_events():
 def get_event(event_id: str):
     event = _get_event(event_id)
     return {"id": event_id, **{k: v for k, v in event.items() if k != "seats"},
-            "free_seats": _free_seats(event_id)}
+            "free_seats": _free_seats(event_id), "all_seats": event["seats"]}
 
 
 @app.post("/events/{event_id}/book", status_code=201)
