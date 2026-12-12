@@ -1,0 +1,56 @@
+name: CI/CD
+
+# Run on every push and pull request to main, and allow a manual run
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}   # e.g. ghcr.io/yusuftaha61/eventix-api
+
+jobs:
+  # Stage 1 + 2: build (install dependencies) and test
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Build - install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Test - run pytest
+        run: pytest -v
+
+  # Stage 3: package (Docker image) and push to GitHub Container Registry
+  package:
+    needs: build-and-test          # only runs if the tests passed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write              # allows GITHUB_TOKEN to push to GHCR
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lowercase image name   # GHCR requires lowercase names
+        run: echo "IMAGE=${IMAGE,,}" >> "$GITHUB_ENV"
+      - name: Build Docker image
+        run: docker build -t "$IMAGE:${{ github.sha }}" -t "$IMAGE:latest" .
+      - name: Smoke test the container
+        run: |
+          docker run -d --name smoke -p 8000:8000 "$IMAGE:${{ github.sha }}"
+          for i in $(seq 1 20); do curl -fs http://localhost:8000/health && break; sleep 1; done
+          curl -fs http://localhost:8000/health
+          docker rm -f smoke
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        # GITHUB_TOKEN is created by GitHub for each run: no password in the repo
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Push image
+        if: github.event_name != 'pull_request'
+        run: |
+          docker push "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:latest"

@@ -1,0 +1,13 @@
+.git
+.github
+__pycache__
+*.pyc
+.pytest_cache
+.venv
+tests
+docs
+grafana
+prometheus
+loki
+alloy
+scripts

@@ -1,0 +1,72 @@
+# Starts the app and all observability tools with one command:
+#   docker compose up -d --build
+services:
+  app:
+    build: .                         # build the image from ./Dockerfile
+    image: ghcr.io/yusuftaha61/eventix-api:latest
+    container_name: eventix
+    ports:
+      - "8000:8000"
+    environment:
+      LOG_FILE: /var/log/app/app.log # app writes JSON logs here as well as stdout
+      # share of payments that fail with 502; raise it to simulate a payment outage
+      PAYMENT_FAILURE_RATE: ${PAYMENT_FAILURE_RATE:-0.1}
+    volumes:
+      - app-logs:/var/log/app        # shared with Alloy so it can read the log file
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.9.1
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      - app
+
+  loki:
+    image: grafana/loki:3.7.11
+    container_name: loki
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/loki-config.yml
+    volumes:
+      - ./loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki-data:/loki
+
+  alloy:
+    image: grafana/alloy:v1.22.1
+    container_name: alloy
+    ports:
+      - "12345:12345"                # Alloy's own web UI (optional)
+    command: run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - app-logs:/var/log/app:ro     # same volume the app writes to
+    depends_on:
+      - loki
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro   # datasources + dashboard loader
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro    # dashboard JSON
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+
+volumes:
+  app-logs:
+  prometheus-data:
+  loki-data:
+  grafana-data:

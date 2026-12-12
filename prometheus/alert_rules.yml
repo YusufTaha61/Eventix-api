@@ -1,0 +1,31 @@
+groups:
+  - name: eventix-alerts
+    rules:
+      - alert: HighErrorRate
+        # share of requests that returned 5xx during the last minute
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[1m]))
+            / sum(rate(http_requests_total[1m])) > 0.05
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of requests are failing (Yusuf Taha Çebi 20222022788)"
+
+      - alert: SlowResponses
+        # 95th percentile latency over the last minute
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m]))) > 1
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 response time is above 1 second"
+
+      - alert: AppDown
+        expr: up{job="eventix"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus cannot scrape the Eventix API"

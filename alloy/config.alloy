@@ -1,0 +1,32 @@
+// Grafana Alloy: reads the app's JSON log file and pushes it to Loki.
+// (Alloy replaces Promtail, which reached end-of-life in 2026.)
+
+// 1) Which files to read
+local.file_match "app_logs" {
+  path_targets = [{"__path__" = "/var/log/app/*.log", "job" = "eventix"}]
+}
+
+// 2) Tail those files and send each line to the processing stage
+loki.source.file "app" {
+  targets    = local.file_match.app_logs.targets
+  forward_to = [loki.process.app.receiver]
+}
+
+// 3) Parse the JSON line and turn "level" into a Loki label,
+//    so Grafana can filter with {level="error"}
+loki.process "app" {
+  stage.json {
+    expressions = {level = "level", student_id = "student_id"}
+  }
+  stage.labels {
+    values = {level = "", student_id = ""}
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+// 4) Where to send the logs
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

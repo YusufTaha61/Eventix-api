@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: esof401
+    folder: ESOF401
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards   # load every *.json file from this folder
