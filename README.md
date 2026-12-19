@@ -91,7 +91,7 @@ The script only uses the Python standard library. Without Python on the host, ru
 
 ```bash
 docker compose run --rm traffic --seconds 120
-docker compose run --rm traffic --seconds 90 --error-burst
+docker compose run --rm --no-deps traffic --seconds 90 --error-burst   # --no-deps: keep the app running with the outage setting
 ```
 
 ### Try it by hand
