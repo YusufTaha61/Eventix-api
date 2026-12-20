@@ -14,6 +14,10 @@ booking. It is packaged, deployed and observed with widely used free tools. Buil
 
 ## Architecture
 
+![Architecture diagram](docs/architecture.png)
+
+Text version:
+
 ```
  developer ──git push──► GitHub ──► GitHub Actions: build → test → package → push ──► GHCR
                                                                                        │ image
